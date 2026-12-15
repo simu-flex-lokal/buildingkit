@@ -20,6 +20,7 @@ weather = bk.Weather(frame, latitude_deg=50.93, longitude_deg=7.71)      # UTC i
 zone = bk.zone_scalars(building)                   # H_ms, H_is, C_m, H per element (kW/K, kWh/K)
 gains = bk.node_gains(building, weather, internal_heat_gain_kw)  # φ_ia, φ_m, φ_st (kW)
 pv = bk.pv_yield_kw(building, weather)             # AC power of the rooftop PV (kW)
+balcony = bk.pv_yield_kw_per_kwp(weather, tilt_deg=90.0, azimuth_deg=180.0)  # modules in one plane (kW/kWp)
 cop = bk.heat_pump_cop(weather.temperature_c, building.supply_temperature_c)
 heat = bk.solar_thermal_yield_kw_per_m2(weather, tilt_deg=45.0, azimuth_deg=180.0)
 ```
@@ -53,7 +54,8 @@ on walls and roofs (α 0.6, R_se 0.04 m²K/W; F_sh 0.6 and 0.8) less the long-wa
 
 **PV.** Per roof surface with `pv_kwp`, pvlib's Sandia module model (Hanwha HSL60P6-PA-4-250T) behind the CEC
 micro inverter ABB MICRO-0.25-I-OUTD-US-208, SAPM cell temperature, 10 % losses. A flat roof (tilt ≤ 10°) carries
-racks at 30° facing south with 20 % losses.
+racks at 30° facing south with 20 % losses. `pv_yield_kw_per_kwp` gives the same chain for modules in any one plane,
+such as balcony PV, with 10 % losses.
 
 **Solar thermal.** η = 0.791 − 4.47·Δθ/G − 0.0069·Δθ²/G (SPF C1734) at 45 °C collector temperature.
 

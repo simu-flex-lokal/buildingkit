@@ -1,11 +1,13 @@
-"""Rooftop PV against pvlib's Sandia chain called directly, and a plausible annual yield for Reichshof."""
+"""Rooftop PV and PV in any plane against pvlib's Sandia chain called directly, and plausible annual yields for
+Reichshof."""
 
 import numpy as np
 import pandas as pd
 import pvlib
+import pytest
 from conftest import box, box_surfaces
 
-from buildingkit import pv_yield_kw
+from buildingkit import InputError, pv_yield_kw, pv_yield_kw_per_kwp
 from buildingkit.solar import CEC_INVERTER, SANDIA_MODULE, plane_irradiance
 
 
@@ -101,3 +103,35 @@ def test_a_south_roof_in_reichshof_yields_a_plausible_year(year_weather):
     # for Reichshof in 2025 against a long-term mean near 1050, for which PVGIS gives about 1000 kWh/kWp.
     assert 0.75 < performance_ratio < 0.90
     assert 1000.0 < annual_kwh_per_kwp < 1350.0
+
+
+def test_modules_in_a_plane_yield_what_pvlib_gives_for_it_less_ten_percent(week_weather):
+    yield_kw_per_kwp = pv_yield_kw_per_kwp(week_weather, 90.0, 180.0)
+
+    expected = 0.9 * sandia_kw_per_kwp(week_weather, 90.0, 180.0)
+    np.testing.assert_allclose(yield_kw_per_kwp.to_numpy(), expected.to_numpy(), rtol=1e-9, atol=1e-12)
+    assert yield_kw_per_kwp.index.equals(week_weather.index)
+    assert yield_kw_per_kwp.max() > 0.3
+
+
+def test_a_plane_yields_per_kwp_what_a_pitched_roof_of_one_kwp_in_it_yields(week_weather):
+    roof_kw = pv_yield_kw(pitched_roofs((35.0, 135.0, 1.0)), week_weather)
+
+    np.testing.assert_allclose(
+        pv_yield_kw_per_kwp(week_weather, 35.0, 135.0).to_numpy(), roof_kw.to_numpy(), rtol=1e-12, atol=1e-12
+    )
+
+
+def test_a_plane_outside_the_angle_ranges_is_refused(week_weather):
+    with pytest.raises(InputError) as raised:
+        pv_yield_kw_per_kwp(week_weather, 190.0, -10.0)
+
+    assert raised.value.problems == ("tilt_deg 190.0 is not in [0, 180]", "azimuth_deg -10.0 is not in [0, 360]")
+
+
+def test_a_south_facade_in_reichshof_yields_a_plausible_share_of_the_south_roof(year_weather):
+    facade_kwh_per_kwp = pv_yield_kw_per_kwp(year_weather, 90.0, 180.0).sum()
+    roof_kwh_per_kwp = pv_yield_kw_per_kwp(year_weather, 35.0, 180.0).sum()
+
+    # In Germany a south facade receives about 70-75 % of the irradiance on a south roof at the best tilt.
+    assert 0.65 < facade_kwh_per_kwp / roof_kwh_per_kwp < 0.80
