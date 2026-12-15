@@ -86,4 +86,4 @@ Reichshof (`tests/data/`). `tests/test_architecture.py` keeps out every other to
 
 ## Licence
 
-MIT, see `LICENSE`; the copyright of the tsib authors carries over.
+MIT, see `LICENSE`. The physics follows tsib (FZJ IEK-3).
