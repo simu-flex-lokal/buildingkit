@@ -10,9 +10,9 @@ import numpy as np
 import pandas as pd
 
 import buildingkit
-from buildingkit import description, gains, heat_pump, mass_classes, pv, solar, solar_thermal, weather, zone
+from buildingkit import description, gains, heat_pump, mass_classes, pv, solar, solar_thermal, thermal, weather
 
-MODULES = (description, gains, heat_pump, mass_classes, pv, solar, solar_thermal, weather, zone)
+MODULES = (description, gains, heat_pump, mass_classes, pv, solar, solar_thermal, weather, thermal)
 UNITS = (
     "m2",
     "deg",

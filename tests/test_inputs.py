@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from conftest import LATITUDE_DEG, LONGITUDE_DEG, box, box_surfaces, reichshof_frame
 
-from buildingkit import BuildingDescription, InputError, Weather, zone_scalars
+from buildingkit import BuildingDescription, InputError, Weather, thermal_scalars
 
 
 def physics_row() -> dict[str, object]:
@@ -41,7 +41,7 @@ def surface_rows() -> pd.DataFrame:
 def test_a_building_is_read_from_the_rows_of_the_generator_tables():
     building = BuildingDescription.from_tables(physics_row(), surface_rows())
 
-    assert zone_scalars(building) == zone_scalars(box())
+    assert thermal_scalars(building) == thermal_scalars(box())
 
 
 def test_reading_leaves_the_rows_untouched_and_the_arrays_read_only():

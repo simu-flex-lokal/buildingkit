@@ -65,7 +65,7 @@ class BuildingDescription:
     """One building as buildingkit sees it.
 
     The heated floor area (m²), the g-value of the glazing at normal incidence, the DIN EN ISO 13790 mass class,
-    the transmission heat loss H_T (W/K) the zone is to lose between indoor air and outside, the ventilation heat
+    the transmission heat loss H_T (W/K) the building is to lose between indoor air and outside, the ventilation heat
     loss H_V (W/K), the supply temperature of the heating (°C) and the envelope surfaces.
     """
 

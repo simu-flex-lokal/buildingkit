@@ -1,5 +1,6 @@
-"""The heat gains on the nodes of a building's 5R1C zone: solar gains per DIN EN ISO 13790:2008, 11.3 (eqs. 43-46),
-distributed with the internal gains per annex C (eqs. C.1-C.3), as Schuetz et al. 2017 (eqs. 13-16) use them.
+"""The heat gains on the nodes of a building's 5R1C thermal model: solar gains per DIN EN ISO 13790:2008, 11.3
+(eqs. 43-46), distributed with the internal gains per annex C (eqs. C.1-C.3), as Schuetz et al. 2017 (eqs. 13-16) use
+them.
 
 Per surface k: φ_sol,k = F_sh,k·A_sol,k·I_k − F_r,k·R_se·U_k·A_k·h_r·Δθ_er, with A_sol = (1 − F_F)·F_w·g_gl,n·A for
 a window and A_sol = α·R_se·U·A for a wall or roof. Floors face the ground and gain nothing. Then φ_ia = 0.5·φ_int,
@@ -15,8 +16,8 @@ import pandas as pd
 from buildingkit.description import BuildingDescription, Surfaces
 from buildingkit.errors import raise_on_problems
 from buildingkit.solar import plane_irradiance
+from buildingkit.thermal import MASS_SURFACE_W_PER_M2K, W_PER_KW, ThermalScalars, thermal_scalars
 from buildingkit.weather import Weather
-from buildingkit.zone import MASS_SURFACE_W_PER_M2K, W_PER_KW, ZoneScalars, zone_scalars
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -43,7 +44,8 @@ SOUTH_DEG = 180.0
 
 @dataclass(frozen=True, eq=False)
 class NodeGains:
-    """The gains on the air (φ_ia), mass (φ_m) and surface node (φ_st) of the zone, kW on the weather's time axis."""
+    """The gains on the air (φ_ia), mass (φ_m) and surface node (φ_st) of the thermal model, kW on the weather's time
+    axis."""
 
     air_kw: pd.Series
     mass_kw: pd.Series
@@ -66,7 +68,7 @@ def node_gains(building: BuildingDescription, weather: Weather, internal_heat_ga
     gains = distribute(
         internal_heat_gain_kw.to_numpy(dtype=np.float64),
         solar_kw,
-        zone_scalars(building),
+        thermal_scalars(building),
         window_w_per_k=surfaces.conductance_w_per_k("window"),
     )
     return NodeGains(*(pd.Series(values, index=weather.index) for values in gains))
@@ -94,15 +96,15 @@ def solar_gains_kw(surfaces: Surfaces, g_value_factor: float, irradiance_w_per_m
 
 
 def distribute(
-    internal_kw: FloatArray, solar_kw: FloatArray, zone: ZoneScalars, *, window_w_per_k: float
+    internal_kw: FloatArray, solar_kw: FloatArray, scalars: ThermalScalars, *, window_w_per_k: float
 ) -> tuple[FloatArray, FloatArray, FloatArray]:
     """φ_ia, φ_m and φ_st (kW) from the internal and solar gains (kW), per DIN EN ISO 13790, eqs. C.1-C.3.
 
     `window_w_per_k` is H_tr,w, the windows' U·A as built.
     """
     radiant_kw = (1 - CONVECTIVE_SHARE) * internal_kw + solar_kw
-    mass_share = zone.mass_area_m2 / zone.surface_area_m2
-    window_share = window_w_per_k / (MASS_SURFACE_W_PER_M2K * zone.surface_area_m2)
+    mass_share = scalars.mass_area_m2 / scalars.surface_area_m2
+    window_share = window_w_per_k / (MASS_SURFACE_W_PER_M2K * scalars.surface_area_m2)
     return CONVECTIVE_SHARE * internal_kw, mass_share * radiant_kw, (1 - mass_share - window_share) * radiant_kw
 
 

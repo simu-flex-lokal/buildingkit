@@ -7,7 +7,7 @@ import pvlib
 import pytest
 from conftest import box
 
-from buildingkit import InputError, node_gains, zone_scalars
+from buildingkit import InputError, node_gains, thermal_scalars
 from buildingkit.gains import distribute, solar_gains_kw
 
 
@@ -33,9 +33,9 @@ def test_without_sun_only_the_sky_radiation_remains():
 
 
 def test_internal_and_solar_gains_are_distributed_over_the_nodes_by_annex_c():
-    zone = zone_scalars(box())
+    scalars = thermal_scalars(box())
 
-    air, mass, surface = distribute(np.array([1.0]), np.array([2.0]), zone, window_w_per_k=40.0)
+    air, mass, surface = distribute(np.array([1.0]), np.array([2.0]), scalars, window_w_per_k=40.0)
 
     # radiant part 0.5 · 1 kW + 2 kW = 2.5 kW; A_m/A_t = 250/450; H_tr,w/(9.1 · A_t) = 40/4095
     assert air == pytest.approx([0.5])
@@ -70,7 +70,7 @@ def test_node_gains_take_the_irradiance_on_each_surface_from_pvlib(week_weather)
         ]
     )
     solar_kw = solar_gains_kw(building.surfaces, 0.6, irradiance)
-    expected = distribute(internal_kw.to_numpy(), solar_kw, zone_scalars(building), window_w_per_k=40.0)
+    expected = distribute(internal_kw.to_numpy(), solar_kw, thermal_scalars(building), window_w_per_k=40.0)
     assert gains.air_kw.index.equals(week_weather.index)
     for got, want in zip((gains.air_kw, gains.mass_kw, gains.surface_kw), expected, strict=True):
         np.testing.assert_allclose(got.to_numpy(), want, rtol=1e-12, atol=1e-12)

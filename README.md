@@ -1,7 +1,7 @@
 # buildingkit
 
 The weather-dependent physics of one building, computed from the building description the object type generator
-writes: the scalars and node gains of its 5R1C thermal zone (DIN EN ISO 13790), the AC power of its rooftop PV,
+writes: the scalars and node gains of its 5R1C thermal model (DIN EN ISO 13790), the AC power of its rooftop PV,
 the heat of a solar thermal collector and the COP of its heat pump. buildingkit knows no tool, reads no file and
 opens no connection: its caller passes every input, and every function returns data.
 
@@ -17,7 +17,7 @@ import buildingkit as bk
 building = bk.BuildingDescription.from_tables(physics_row, surface_rows)  # one building of the generator's tables
 weather = bk.Weather(frame, latitude_deg=50.93, longitude_deg=7.71)      # UTC index, see below
 
-zone = bk.zone_scalars(building)                   # H_ms, H_is, C_m, H per element (kW/K, kWh/K)
+scalars = bk.thermal_scalars(building)             # H_ms, H_is, C_m, H per element (kW/K, kWh/K)
 gains = bk.node_gains(building, weather, internal_heat_gain_kw)  # φ_ia, φ_m, φ_st (kW)
 pv = bk.pv_yield_kw(building, weather)             # AC power of the rooftop PV (kW)
 balcony = bk.pv_yield_kw_per_kwp(weather, tilt_deg=90.0, azimuth_deg=180.0)  # modules in one plane (kW/kWp)
@@ -39,11 +39,11 @@ heat = bk.solar_thermal_yield_kw_per_m2(weather, tilt_deg=45.0, azimuth_deg=180.
 
 ## The physics
 
-**Zone scalars** (DIN EN ISO 13790:2008, 7.2.2.2, 12.2.2, table 12). A_m and C_m from the mass class,
+**Thermal scalars** (DIN EN ISO 13790:2008, 7.2.2.2, 12.2.2, table 12). A_m and C_m from the mass class,
 A_t = 4.5·A_f, H_ms = 9.1 W/m²K·A_m, H_is = 3.45 W/m²K·A_t. The opaque elements hang off the mass node and the
-windows off the surface node, as in esmkit's zone, so the air reaches them only through H_is (and H_ms). One common
-factor (`series_factor`) raises walls, roofs, floors and windows until the zone's steady path from air to outside
-conducts the building's H_T. Where H_is would fall below twice H_T, the zone's surfaces grow with an enlarged
+windows off the surface node, as in esmkit's thermal model, so the air reaches them only through H_is (and H_ms).
+One common factor (`series_factor`) raises walls, roofs, floors and windows until the model's steady path from air
+to outside conducts the building's H_T. Where H_is would fall below twice H_T, the model's surfaces grow with an enlarged
 coupling area (`coupling_area_m2`). The LOD2 envelope has no doors: H_door is 0.
 
 **Node gains** (DIN EN ISO 13790, 11.3 and annex C; Schuetz et al. 2017, eqs. 13–16). The irradiance on every
@@ -66,7 +66,7 @@ such as balcony PV, with 10 % losses.
 - C_m from the values of table 12 (medium: 165 kJ/m²K); tsib took the middle of the class bounds (175 kJ/m²K).
 - φ_m takes A_m/A_t for the solar gains and φ_st H_tr,w (W/K) for the internal gains, as in annex C; tsib took
   A_f/A_t and the window's U-value per m².
-- The air node gets its own gain φ_ia, which esmkit's zone takes as `gain_air`.
+- The air node gets its own gain φ_ia, which esmkit's thermal model takes as its air gain (`ThermalGains.air_kw`).
 - Each surface gets the irradiance on its own plane; tsib averaged four facade orientations and two roof planes.
 - Walls radiate to the sky with F_r 0.5; tsib used 1.
 - The transmission elements are fitted to H_T by the series factor (legacy's `fit_zone`); tsib had no target.

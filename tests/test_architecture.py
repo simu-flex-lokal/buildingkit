@@ -72,4 +72,4 @@ def test_each_foreign_library_is_imported_only_in_its_gateway():
 
 
 def test_the_scan_sees_every_module():
-    assert {"buildingkit", "buildingkit.solar", "buildingkit.zone", "buildingkit.gains"} <= set(IMPORTS)
+    assert {"buildingkit", "buildingkit.solar", "buildingkit.thermal", "buildingkit.gains"} <= set(IMPORTS)
